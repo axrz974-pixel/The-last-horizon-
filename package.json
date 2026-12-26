@@ -1,0 +1,2 @@
+{ "name": "the-last-horizon", "version": "0.10.3", "private": true, "type": "module",
+  "scripts": { "start": "node tools/serve.mjs", "build": "node tools/build.mjs", "test": "python3 tests/playtest.py && python3 tests/combat.py && python3 tests/mobile.py" } }

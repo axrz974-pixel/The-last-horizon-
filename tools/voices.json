@@ -1,0 +1,23 @@
+{
+  "_note": "speaker -> ElevenLabs voice_id. These ids are premade voices available on every plan, found through the ElevenLabs connector on 2026-12-08. Edit freely; any speaker not listed uses \"default\".",
+  "default": "JBFqnCBsd6RMkjVDRZzb",
+  "Kael": "SOYHLrjzK2X1ezoPC6cr",
+  "Daren": "JBFqnCBsd6RMkjVDRZzb",
+  "Bjorn": "N2lVS1w4EtoT3dr4eOWO",
+  "Astrid": "cgSgspJ2msm6clMCkdW9",
+  "Mira": "cgSgspJ2msm6clMCkdW9",
+  "Ingrid": "cgSgspJ2msm6clMCkdW9",
+  "Tilda": "cgSgspJ2msm6clMCkdW9",
+  "Wenna": "cgSgspJ2msm6clMCkdW9",
+  "Ysolde": "cgSgspJ2msm6clMCkdW9",
+  "Sunniva": "cgSgspJ2msm6clMCkdW9",
+  "Hedda": "cgSgspJ2msm6clMCkdW9",
+  "Marn": "pqHfZKP75CvOlQylNhV4",
+  "Old Hob": "pqHfZKP75CvOlQylNhV4",
+  "Old Pell": "pqHfZKP75CvOlQylNhV4",
+  "Garrick": "pqHfZKP75CvOlQylNhV4",
+  "Oskar": "pqHfZKP75CvOlQylNhV4",
+  "Ser Corvin": "JBFqnCBsd6RMkjVDRZzb",
+  "Corporal Wace": "SOYHLrjzK2X1ezoPC6cr",
+  "Captain Marr": "N2lVS1w4EtoT3dr4eOWO"
+}

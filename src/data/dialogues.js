@@ -1,0 +1,230 @@
+// Dialogue content. Each NPC has start(ctx) -> node id, and nodes of lines + choices.
+// Line: [speaker, text, mood?]. Choices: { text, next?, do?(ctx), if?(ctx) }.
+const K = 'Kael';
+const BJ = [
+  { text: 'Let me see your goods.', do: (c) => c.shop('bjorn') },
+  { text: 'Any work going?', if: (c) => c.quest.ready('haul') && !c.rep.shunned, next: 'haulOffer' },
+  { text: 'Any work going?', if: (c) => c.quest.ready('haul') && c.rep.shunned, next: 'haulShun' },
+  { text: 'Any work going?', if: (c) => !c.quest.ready('haul') && !c.quest.active.has('haul'), next: 'haulNot' },
+  { text: 'Not today.' },
+];
+
+import { CAMP_DIALOGUES, patchDialogues } from './campaign.js';
+import { patchDialogues2 } from './campaign2.js';
+export const DIALOGUES = {
+  daren: {
+    start: (c) => c.quest.stepIs('messenger', 1) ? 'brief' : c.quest.stepIs('messenger', 3) ? 'homeNow' : c.quest.active.has('messenger') ? 'busy' : c.quest.stepIs('low_tide', 0) ? 'morning' : c.quest.stepIs('low_tide', 1) ? 'waiting' : c.quest.stepIs('low_tide', 2) ? 'deliver'
+      : c.quest.stepIs('low_tide', 3) ? 'salveWait' : c.quest.stepIs('low_tide', 4) ? (c.inside === 'tavern' ? 'toast' : 'later') : 'after',
+    nodes: {
+      morning: { lines: [['Daren', 'There he is. I was starting to think the gulls had carried you off.', 'warm'], [K, 'They tried. I negotiated.', 'sly'], ['Daren', 'Then negotiate this. We sail at dawn and the Wren is short three things: spare line, nails, and a patch for the lower sail.', 'neutral'], ['Daren', "The line's by the beds at home. Oskar has the nails, paid for. Bjorn has the cloth, which isn't.", 'neutral']],
+        choices: [{ text: "Where are we headed, that it can't wait?", next: 'where' }, { text: "Fine. But I'm keeping any change.", next: 'go' }] },
+      where: { lines: [['Daren', 'North, around the Skall rocks. A short run. One passenger on the way back.', 'neutral'], [K, "We don't carry passengers.", 'neutral'], ['Daren', 'We do when the purse is heavy enough. Off you go.', 'stern']], choices: [{ text: "I'll get the supplies.", next: 'go' }] },
+      go: { lines: [['Daren', 'And Kael... stay out of any quarrel with the harbour watch today. I mean it.', 'worried']], end: (c) => c.set('met_daren') },
+      waiting: { lines: [['Daren', 'Line, nails, sailcloth. If you count to three on your fingers it helps.', 'warm']] },
+      deliver: { lines: [['Daren', 'All three. And you only look slightly pleased with yourself.', 'warm'], ['Daren', '...', 'worried']],
+        choices: [{ text: "You've been watching the road all morning. Why?", next: 'road' }, { text: "What's wrong with your hand?", next: 'hand' }] },
+      road: { lines: [['Daren', 'A man looks where he likes.', 'stern'], [K, "A man looks twice. You've looked twenty times.", 'sly'], ['Daren', "Then you've had too little to do. Go see Mira. I tore my palm on the halyard and she promised me a salve.", 'neutral']], end: (c) => { c.set('asked_about_road'); handOver(c); } },
+      hand: { lines: [['Daren', 'Halyard took the skin off. Mira promised me a salve. Fetch it, would you? She is at her herb beds.', 'neutral'], [K, 'You could walk there yourself.', 'neutral'], ['Daren', "I could. But then she'd ask me questions.", 'worried']], end: (c) => handOver(c) },
+      salveWait: { lines: [['Daren', "Mira's beds are up the north road, left past the well. Be kind. She's had a long week.", 'neutral']] },
+      later: { lines: [['Daren', "Not out here. Find me in the Lantern.", 'worried']] },
+      toast: { lines: [['Daren', 'Sit. No, stand, you never sit anyway.', 'warm'], [K, 'Mira says you asked her how long a sword wound takes to turn bad.', 'worried'], ['Daren', '...She talks too much.', 'stern'], ['Daren', "If I ever told you to take a boat and not look back for me, would you do it?", 'worried']],
+        choices: [{ text: 'No. Obviously not.', next: 'toastLoyal', do: (c) => c.set('answer_loyal') }, { text: "Depends. Is it a good boat?", next: 'toastWry', do: (c) => c.set('answer_wry') }] },
+      toastLoyal: { lines: [['Daren', "No. I didn't think so. That's what worries me.", 'worried'], ['Daren', 'Drink up. Dawn comes early.', 'warm']], end: (c) => c.set('toasted') },
+      toastWry: { lines: [['Daren', "Ha. Good. Keep thinking like that and you'll outlive all of us.", 'warm'], ['Daren', "(He doesn't laugh for long.) Drink up. Dawn comes early.", 'worried']], end: (c) => c.set('toasted') },
+      brief: { lines: [['Daren', 'Quick feet. Mira?', 'neutral'], [K, 'Behind me with her bag, shouting at the stairs.', 'sly'], ['Daren', "Good. He has been asking for you since the cove. Both of us. Not me alone.", 'worried'], [K, 'Why me?', 'neutral'], ['Daren', "He says a man who talks his way out of trouble is worth more than one who fights through it. I told him he has never seen you fight.", 'warm']], end: (c) => c.set('daren_briefed') },
+      busy: { lines: [['Daren', 'Not now. Mira is working and he needs quiet. Stay close.', 'worried']] },
+      homeNow: { lines: [['Daren', 'Go home, Kael. Bolt the door and get some sleep. In the morning we decide what this costs.', 'neutral']],
+        choices: [{ text: 'What is in the case, Daren?', next: 'caseAsk' }, { text: 'Goodnight.', next: 'caseBye' }] },
+      caseAsk: { lines: [['Daren', 'Papers. Wet ones, probably.', 'stern'], [K, 'You went white when he said Ironhold.', 'sly'], ['Daren', 'Go to bed, little brother.', 'worried']], end: (c) => { c.set('pressed_daren_case'); c.set('sent_home'); } },
+      caseBye: { lines: [['Daren', 'Bolt the door. Both bolts.', 'neutral']], end: (c) => c.set('sent_home') },
+      after: { lines: [['Daren', (c) => c.has('answer_loyal') ? 'Stubborn as the tide. Get some sleep, brother.' : "Still thinking about that boat? Get some sleep.", 'warm']] },
+    },
+  },
+  oskar: {
+    start: (c) => c.quest.stepIs('low_tide', 1) && !c.has('got_nails') ? 'nails' : c.has('saw_arrest') && !c.quest.done.includes('merchants_deal') ? 'soldiers' : c.hour >= 19 || c.hour < 6 ? 'idle' : 'shop',
+    nodes: {
+      shop: { lines: [['Oskar', "Buying something, or just warming yourself?", 'stern']],
+        choices: [{ text: 'Show me your steel.', do: (c) => c.shop('oskar') }, { text: 'Just warming myself.' }] },
+      nails: { lines: [['Oskar', "Nails for the Wren. Square-cut, forty of 'em. Your brother paid last week.", 'neutral'], ['Oskar', 'Paid in new coin, too. Westmere silver. Odd thing for a coast trader to carry.', 'stern']],
+        choices: [{ text: 'Silver is silver.', next: 'give' }, { text: 'Westmere silver? You are sure?', next: 'sure', do: (c) => c.set('heard_westmere_coin') }] },
+      sure: { lines: [['Oskar', "I've bitten enough of it. Crowned stag, this year's stamp. Not my business.", 'stern'], [K, 'And yet you mentioned it.', 'sly'], ['Oskar', 'To his brother. Take your nails.', 'neutral']], end: (c) => { c.give('nails'); c.set('got_nails'); } },
+      give: { lines: [['Oskar', "So it is. Don't drop the roll.", 'neutral']], end: (c) => { c.give('nails'); c.set('got_nails'); } },
+      soldiers: { lines: [['Oskar', 'Blue tabards on my doorstep at dawn, asking whether I sold nails to a man called Daren. I said I sell nails to everybody. They did not enjoy that.', 'stern']], choices: [{ text: 'Show me your steel.', do: (c) => c.shop('oskar') }, { text: 'Stay safe, Oskar.' }] },
+      idle: { lines: [['Oskar', "Fire's banked. Whatever it is, it keeps till morning.", 'stern']] },
+    },
+  },
+  bjorn: {
+    start: (c) => c.quest.stepIs('merchants_deal', 0) ? 'deal' : c.quest.stepIs('merchants_deal', 1) ? 'dealWait' : c.quest.stepIs('merchants_deal', 2) ? (c.count('ledger') ? 'ledger' : 'dealWait') : c.quest.stepIs('merchants_deal', 3) ? 'passed' : c.quest.active.has('no_safe_harbor') ? 'hunted' : c.quest.stepIs('low_tide', 1) && !c.has('got_sailcloth') ? 'cloth' : c.quest.stepIs('haul', 0) || c.quest.stepIs('haul', 1) ? 'haulWait' : c.has('owes_bjorn') ? 'owed' : c.has('paid_bjorn') ? 'paid' : 'idle',
+    nodes: {
+      cloth: { lines: [['Bjorn', 'Sailcloth for the Wren. Good waxed linen. Five silver.', 'sly']],
+        choices: [
+          { text: 'Pay 5 silver.', if: (c) => c.silver >= 5, next: 'paidNow', do: (c) => { c.pay(5); c.set('paid_bjorn'); } },
+          { text: "I'll owe you a favour instead.", next: 'favour', do: (c) => c.set('owes_bjorn') },
+          { text: 'Five? Is it woven from gold?', next: 'haggle', if: (c) => !c.has('haggled') && c.silver >= 3, do: (c) => c.set('haggled') },
+        ] },
+      haggle: { lines: [['Bjorn', "It's woven by a widow in Skall who likes to eat. Three, and that's the last word.", 'stern']],
+        choices: [{ text: 'Pay 3 silver.', next: 'paidNow', do: (c) => { c.pay(3); c.set('paid_bjorn'); } }, { text: 'Make it a favour.', next: 'favour', do: (c) => c.set('owes_bjorn') }] },
+      paidNow: { lines: [['Bjorn', 'Coin on the board. A pleasure, and a rare one in your family.', 'warm']], end: (c) => { c.give('sailcloth'); c.set('got_sailcloth'); } },
+      favour: { lines: [['Bjorn', "A favour. I'll remember that, lad. I remember all of them.", 'sly'], [K, "That's what worries people about you.", 'neutral']], end: (c) => { c.give('sailcloth'); c.set('got_sailcloth'); } },
+      owed: { lines: [['Bjorn', "My favourite debtor. Don't fret. I'm in no hurry to collect.", 'sly']], choices: BJ },
+      paid: { lines: [['Bjorn', 'A man who pays. If you hear soldiers on the north road, come tell me before you tell anyone.', 'neutral']], choices: BJ },
+      idle: { lines: [['Bjorn', 'Ten years I carried a spear. Now I carry onions and linen. The onions argue less.', 'neutral']], choices: BJ },
+      haulOffer: { lines: [['Bjorn', "A crate on the west quay, by the barrels. It goes to Hedda at the Salt Lantern, and it goes today. Eight silver on delivery.", 'sly'], [K, "What's in it?", 'sly'], ['Bjorn', 'Salt. Heavy salt. Mind the five hours.', 'neutral']], end: (c) => c.quest.start('haul') },
+      haulShun: { lines: [['Bjorn', 'Work, for you? I carry salt, not trouble. Half the quay has a story about you and none of them are kind. Mend a few of those names and ask me again.', 'stern']] },
+      haulWait: { lines: [['Bjorn', 'Crate, quay, Hedda. In that order. The clock is not on your side.', 'stern']] },
+      hunted: { lines: [['Bjorn', 'The north road is watched. The beach is half watched. Mira has what Daren left you. Go before the bells.', 'stern']], choices: BJ },
+      deal: { lines: [['Bjorn', 'A pass. Of course. Everyone suddenly wants to leave the town I have sold onions in for ten years.', 'neutral'], [K, 'Can you get one or not?', 'sly'], ['Bjorn', 'I can stamp one. I cannot make the stamp mean anything. For the cutter at the harbour mouth to let a boat by, the pass needs a real Westmere trade seal, and the only real seals within a week are with the deserters in the forest.', 'stern'], [K, "The camp east of the north road. The one I cleared, or didn't."], ['Bjorn', "Their captain was paid in Westmere silver to sit on the northern sea road. A man paid that way keeps a ledger and a seal. Bring me the strongbox's ledger and I will do the rest.", 'sly']],
+        choices: [{ text: 'Why do you want the ledger?', next: 'dealWhy' }, { text: "I'll get it.", next: 'dealOk' }] },
+      dealWhy: { lines: [['Bjorn', 'Because I carried a spear for a crown for ten years, and I would like to know who I was carrying it for.', 'stern']], end: (c) => c.set('bjorn_deal') },
+      dealOk: { lines: [['Bjorn', 'Mind the captain. He fights like a man with a mortgage on his sword arm.', 'sly']], end: (c) => c.set('bjorn_deal') },
+      dealWait: { lines: [['Bjorn', "Strongbox. Captain's tent, east of the north road. The camp doesn't improve with age.", 'neutral']] },
+      ledger: { lines: [['Bjorn', '(He reads it slowly, turning the damp pages with one finger.)', 'neutral'], ['Bjorn', 'Three hands. The Stag of Westmere, a sheaf of wheat, and a ship I do not know. All three pay one counting-house, every month, for a quiet road.', 'worried'], ['Bjorn', "And here. Margin. 'The Greyhaven boy with the herring boat, forty, paid in advance. He knows what he carries.'", 'worried'], [K, '...That is Daren.', 'worried'], ['Bjorn', 'I am sorry, lad.', 'neutral']],
+        choices: [{ text: 'It only says he was paid to fetch the courier.', next: 'ledgerDefend', do: (c) => c.set('defended_daren') }, { text: 'He knew. He knew the whole time, and he let me carry the nails.', next: 'ledgerAngry', do: (c) => c.set('angry_at_daren') }, { text: 'What else do you know, Bjorn?', next: 'ledgerBjorn' }] },
+      ledgerDefend: { lines: [['Bjorn', 'It says that. It says other things too. Hold both in your head and see which one you can live with.', 'neutral']], end: (c) => stamp(c) },
+      ledgerAngry: { lines: [['Bjorn', 'Maybe. Or he knew and tried to keep you out of it, which is also a way of lying. Either way, he is still your brother and he is still in a cell.', 'stern']], end: (c) => stamp(c) },
+      ledgerBjorn: { lines: [['Bjorn', 'I stood at a quartermaster\'s table when the first of those coins was counted. I walked away before the second. That is all, and it is more than I have told anyone.', 'worried'], [K, 'You could have said.', 'stern'], ['Bjorn', 'And you could have asked. Take the pass.', 'neutral']], end: (c) => { c.set('bjorn_confessed'); stamp(c); } },
+      passed: { lines: [['Bjorn', 'The tide serves at the Old Light at dusk. Do not let anyone see the ledger. And Kael: if Daren is alive, he is alive because someone wants him that way. Remember it.', 'stern']], choices: BJ },
+      haulNot: { lines: [['Bjorn', "Not yet. Give the last one's coin time to settle. Come back this afternoon.", 'neutral']] },
+    },
+  },
+  mira: {
+    start: (c) => c.quest.stepIs('messenger', 0) ? 'fetch' : c.quest.active.has('messenger') ? 'tending' : c.quest.stepIs('no_safe_harbor', 0) ? 'key' : c.quest.stepIs('low_tide', 3) ? 'salve' : c.has('got_salve') ? 'after' : c.count('herbs') >= 3 ? 'herbs' : 'idle',
+    nodes: {
+      salve: { lines: [['Mira', "He sent you. Of course he did.", 'neutral'], [K, 'He says you ask questions.', 'sly'], ['Mira', 'Somebody should. Three nights ago he asked me how long a sword wound can wait before it turns.', 'worried'], ['Mira', 'A halyard burn is not a sword wound, Kael.', 'worried']],
+        choices: [{ text: 'Is he in some kind of trouble?', next: 'trouble' }, { text: 'Daren worries about everything.', next: 'worries' }] },
+      fetch: { lines: [['Mira', 'At this hour? Who is bleeding?', 'worried'], [K, 'A passenger. Daren says a sword wound, three days old.', 'neutral'], ['Mira', 'Then I need clean linen, honey and a quiet corner. Go. I am right behind you.', 'stern']], end: (c) => c.set('fetched_mira') },
+      tending: { lines: [['Mira', 'Do not talk to me. Talk to him. Five minutes, no more.', 'stern']] },
+      key: { lines: [['Mira', 'Kael. Not that way. Here, behind the beans.', 'worried'], [K, 'Mira...', 'worried'], ['Mira', "They came to my door at dawn and asked for you. I said you sailed with the Wren. They did not like that. Daren gave me this a week ago, in case he was ever 'not here'.", 'worried']],
+        choices: [{ text: 'Did he say anything else?', next: 'keyMore' }, { text: 'Thank you.', next: 'keyGo' }] },
+      keyMore: { lines: [['Mira', 'Only that you would be angry with him, and that you should read what is in the chest before you decide to be.', 'neutral']], end: (c) => { c.give('key'); c.set('got_key'); } },
+      keyGo: { lines: [['Mira', 'Keep to the back lanes. And eat something.', 'warm']], end: (c) => { c.give('key'); c.set('got_key'); } },
+      trouble: { lines: [['Mira', "I think he is about to be. I asked him. He kissed my forehead and talked about the weather.", 'worried'], ['Mira', 'Take this to him. And keep your eyes open.', 'neutral']], end: (c) => { c.give('salve'); c.set('got_salve'); c.set('shared_mira_worry'); } },
+      worries: { lines: [['Mira', "He worries about you. That's one thing, not everything.", 'stern'], ['Mira', 'Take this to him.', 'neutral']], end: (c) => { c.give('salve'); c.set('got_salve'); } },
+      herbs: { lines: [['Mira', 'Is that yarrow in your satchel? I would pay two silver a bundle.', 'warm']],
+        choices: [{ text: 'Sell three bundles (6 silver).', next: 'sold', do: (c) => { c.take('herbs', 3); c.earn(6); } }, { text: 'Let me see your remedies.', do: (c) => c.shop('mira') }, { text: 'Not today.' }] },
+      sold: { lines: [['Mira', "Bless you. These are better than what I grow.", 'warm']] },
+      after: { lines: [['Mira', (c) => c.count('herbs') ? 'Three bundles and I can pay you for them. They grow wild up the forest road and along the beach.' : "Watch over him. He won't ask you to.", 'worried']] },
+      idle: { lines: [['Mira', 'If you cut yourself, wash it before you come to me. And if you find wild herbs, I buy them by threes.', 'warm']], choices: [{ text: 'Let me see your remedies.', do: (c) => c.shop('mira') }, { text: 'Another time.' }] },
+    },
+  },
+  hedda: {
+    start: (c) => c.quest.stepIs('haul', 1) && c.count('crate') ? 'crateIn' : c.quest.stepIs('fish_for_hedda', 0) && c.count('cod') >= 3 ? 'codIn' : 'bar',
+    nodes: {
+      bar: { lines: [['Hedda', (c) => c.hour >= 18 ? 'Full house tonight. Elbow in where you can.' : "Quiet yet. Stew's on, if you're paying.", 'warm']],
+        choices: [{ text: 'Buy fish stew (4 silver).', if: (c) => c.silver >= 4, next: 'stew', do: (c) => { c.pay(4); c.give('stew'); } }, { text: 'What are you buying?', do: (c) => c.shop('hedda') }, { text: 'Need anything fetched?', if: (c) => c.quest.ready('fish_for_hedda'), next: 'fishOffer' }, { text: 'Heard anything worth hearing?', next: 'rumour' }, { text: 'Just passing through.' }] },
+      fishOffer: { lines: [['Hedda', "My fishmonger has gone to his sister's. Three good cod, from the deep water off the piers, and I pay twelve silver for the three. Pell sells rods, if you've none.", 'warm']], end: (c) => c.quest.start('fish_for_hedda') },
+      crateIn: { lines: [['Hedda', "That's Bjorn's. Put it by the kegs. Tell him the salt is welcome and his questions are not.", 'stern']], end: (c) => { c.take('crate', 1); c.set('job_delivered'); } },
+      codIn: { lines: [['Hedda', "Three cod. Cold, clean. You may have a place on my wall.", 'warm']], end: (c) => { c.take('cod', 3); c.set('cod_delivered'); } },
+      stew: { lines: [['Hedda', 'Eat it hot. You can bring the bowl back, which would be a first.', 'warm']] },
+      rumour: { lines: [['Hedda', (c) => c.has('saw_arrest') ? 'They took the whole Wren crew in the dead of night. Blue tabards. Nobody here saw anything, and everyone saw everything.' : ['Riders in blue were asking at Westmere crossing about ships that sail north. Why would a king care about herring boats?', "Pell swears there's a light up at the old watch-stones some nights. Pell also swears he once kissed a seal.", "Three kingdoms at war, and salt still comes through on time. Someone's roads stay very safe, don't they?"][c.day % 3 === 0 ? 2 : c.hour >= 18 ? 0 : 1], 'sly']] },
+    },
+  },
+  pell: { start: (c) => c.quest.stepIs('watch_stones', 1) ? 'told' : 'a', nodes: { told: { lines: [['Old Pell', 'The stones are still standing? And the names? ...The last one is my uncle. He lit the fires. Thank you, lad.', 'worried']], end: (c) => c.set('told_pell') },
+    ask: { lines: [['Old Pell', "Go up the forest road, past the bend, and look for stones set in a ring. Tell me whether the carving survived.", 'neutral']], end: (c) => c.quest.start('watch_stones') },
+    a: { choices: [{ text: 'What do you sell?', do: (c) => c.shop('pell') }, { text: 'Could you use help?', if: (c) => c.quest.ready('watch_stones'), next: 'ask' }, { text: 'Just passing.' }], lines: [['Old Pell', (c) => c.fog > 0.5 ? 'Fog like this, you steer by your ears. Or you stay in and drink.' : c.hour < 12 ? 'Herring are shy this morning. Can hardly blame them, with your face about.' : "Walk the forest road far enough and you'll find the old watch-stones. My grandfather lit fires there when raiders came.", 'warm']] } } },
+  sunniva: {
+    start: () => 'a',
+    nodes: {
+      a: { lines: [['Sunniva', 'Apples, a silver each. Greens straight from the bed.', 'warm']], choices: [{ text: 'Buy two apples (2 silver).', if: (c) => c.silver >= 2, next: 'b', do: (c) => { c.pay(2); c.give('apple', 2); } }, { text: 'What else do you have?', do: (c) => c.shop('sunniva') }, { text: 'Maybe later.' }] },
+      b: { lines: [['Sunniva', "There you are. Eat one before a long run, you'll thank me.", 'warm']] },
+    },
+  },
+  wace: { start: (c) => c.has('saw_arrest') && !c.quest.done.includes('merchants_deal') ? 'watched' : c.quest.done.includes('north_road') ? (c.hour >= 21 || c.hour < 5 ? 'night' : 'day') : c.quest.stepIs('north_road', 0) ? 'reminder' : c.quest.stepIs('north_road', 1) ? 'report' : 'offer', nodes: {
+    watched: { lines: [['Corporal Wace', 'Keep your voice down. I told Captain Marr you sailed with the Wren. I am a poor liar and he is a patient man. Do not make a liar of me twice.', 'worried']], choices: [{ text: 'Why did you cover for me?', next: 'whyCover' }, { text: 'Understood.' }] },
+    whyCover: { lines: [['Corporal Wace', 'I buried nine men in a war nobody could explain to me. I am not handing over a boy for a warrant nobody will show me.', 'stern']] },
+    offer: { lines: [['Corporal Wace', "You. You've got two legs and no sense, which is what I need.", 'stern'], ['Corporal Wace', 'Deserters are camped in the forest, east of the north road. Six of them. They took two carts this week.', 'worried'], [K, 'And the watch is...', 'sly'], ['Corporal Wace', 'Me. The rest marched to the war. Take the watch sword and shield. Strike when they are not looking, if you have the sense.', 'stern']],
+      choices: [{ text: "I'll deal with them.", next: 'accept' }, { text: 'Not today, Corporal.', next: 'decline' }] },
+    accept: { lines: [['Corporal Wace', 'White glint over a man, get your guard up. Red glint, do not try it. Get out of the way. Practise at the forge first.', 'neutral'], ['Corporal Wace', 'And eat something. I am not carrying you back.', 'stern']],
+      end: (c) => { if (!c.count('sword')) c.give('sword'); if (!c.count('shield')) c.give('shield'); c.quest.start('north_road'); } },
+    decline: { lines: [['Corporal Wace', 'Then stay off that road.', 'stern']] },
+    reminder: { lines: [['Corporal Wace', "East of the north road, past the bend. Wait for your breath before you swing, and don't let them surround you.", 'neutral']] },
+    report: { lines: [['Corporal Wace', 'All six? Hm. I had money on you running.', 'surprised'], [K, "Their captain's purse was full of new Westmere silver.", 'worried'], ['Corporal Wace', '...Deserters do not get paid. Not by anyone who admits it.', 'worried']], end: (c) => c.set('reported_camp') },
+    day: { lines: [['Corporal Wace', "Harbour's quiet. I'd like it to stay that way, so whatever's in your satchel had better have paid its toll.", 'stern']] },
+    night: { lines: [['Corporal Wace', "Late to be wandering. Orders came this week: log every ship that leaves after dark. Didn't say why.", 'worried']] } } },
+  courier: { start: (c) => c.quest.stepIs('messenger', 2) ? 'speak' : 'rest', nodes: {
+    rest: { lines: [['Ser Corvin', 'Mira says I am not to talk. I am obeying her with enormous effort.', 'worried']] },
+    speak: { lines: [['Ser Corvin', "Sit, boy. Do not look at the wound. Everybody looks at the wound.", 'neutral'], [K, 'I was told to look at nothing but your face.', 'sly'], ['Ser Corvin', "Then you listen better than your brother. I carry a case for King Aldric, and what is in it is not a thing a sick king signs twice.", 'worried'], ['Ser Corvin', 'Four men met me in the pass above Skall. Blue tabards. They knew my road, my hour and the colour of my horse. That is not luck. That is a purse.', 'stern']],
+      choices: [{ text: 'Who paid them?', next: 'who' }, { text: 'What is in the case?', next: 'what' }, { text: 'Why trust two sailors with it?', next: 'why' }] },
+    who: { lines: [['Ser Corvin', 'Blue is Westmere. But no Westmere soldier shoots a king\'s man without paper in his pocket, and no honest paper I know of would be unsigned. Someone wants this case gone more than they want to be seen.', 'stern']], next: 'give' },
+    what: { lines: [['Ser Corvin', 'Proof. Of a bargain made in a quiet room by people who tell their crowns they hate one another. I read one page. I wish I had read none.', 'worried']], next: 'give' },
+    why: { lines: [['Ser Corvin', 'Because I have a hole in my side and a long way left to go. Because your brother did not ask what it paid. And because nobody searches a smuggler\'s hold for a king\'s case.', 'neutral'], [K, 'Smuggler.', 'sly'], ['Ser Corvin', 'Forgive me. You ride low in the water for a ship that carries herring.', 'warm']], next: 'give' },
+    give: { lines: [['Ser Corvin', "It must reach Lord Edward at Ironhold before the five crowns meet at midwinter. Not the harbourmaster. Not the watch. Edward. If I do not live to carry it, one of you will.", 'stern'], [K, '(Daren has already taken the case. He puts it under his coat before you see him move, and does not look at you.)', 'worried']],
+      choices: [{ text: 'We will see it to Ironhold.', next: 'vow', do: (c) => c.set('vowed_ironhold') }, { text: 'Ironhold is a long way for a herring crew.', next: 'doubt', do: (c) => c.set('doubted_ironhold') }] },
+    vow: { lines: [['Ser Corvin', 'I hoped you would say that. And I fear what it will cost you.', 'worried']], end: (c) => c.set('heard_courier') },
+    doubt: { lines: [['Ser Corvin', 'It is. Which is why the people who want it stopped are not looking for a herring crew.', 'neutral']], end: (c) => c.set('heard_courier') },
+  } },
+  astrid: { start: (c) => c.comp.has('astrid') ? 'crew' : c.quest.stepIs('no_safe_harbor', 2) ? 'first' : c.quest.stepIs('merchants_deal', 3) && c.count('pass') ? 'passIn' : c.has('sailing_ready') ? 'ready' : 'idle', nodes: {
+    first: { lines: [['Astrid', 'That is far enough. One more step and you can explain yourself to the gulls.', 'stern'], [K, 'I am Kael. Daren is my brother. He wrote your name on a chart.', 'neutral'], ['Astrid', 'Show me.', 'stern']],
+      choices: [{ text: 'Here. (Show the chart.)', if: (c) => c.count('chart') > 0, next: 'chartOk' }, { text: 'I do not have it. He only left a name.', next: 'nothing' }] },
+    chartOk: { lines: [['Astrid', "His hand. His cove. He drew it from memory, which is what a man does when he does not expect to look at the paper again.", 'worried']], next: 'plan' },
+    nothing: { lines: [['Astrid', 'Honest. Foolish, but honest. That is rarer than silver.', 'warm']], next: 'plan', end: (c) => c.set('astrid_honest') },
+    plan: { lines: [['Astrid', "I am a navigator, not a ferry. The Gull is small and fast, and for four days a king's cutter has sat across the harbour mouth, searching every hull that floats. Your brother's cove is two days north. His friends are further.", 'neutral'], [K, 'So how do we get past the cutter?', 'neutral'], ['Astrid', 'Not past it. Through it, with paper. A pass with a real trader\'s seal. The onion man in the market deals in that sort of paper. Or knows who does.', 'sly'], ['Astrid', 'Bring me one. I leave on the first evening tide after, and I wait here.', 'neutral']], end: (c) => c.set('met_astrid') },
+    passIn: { lines: [['Astrid', '(She holds the wax up to the lamp and turns it.)', 'neutral'], ['Astrid', "Bjorn's work. The seal is real, the name is a fiction, and the cutter's clerk reads slowly. Good.", 'warm'], ['Astrid', 'Tomorrow at dusk. Say your goodbyes.', 'neutral']], end: (c) => c.set('sailing_ready') },
+    ready: { lines: [['Astrid', 'The Gull is stocked. Tomorrow at dusk, once the tide turns. Chapter six of your life starts there, and that part is not written yet.', 'warm']] },
+    idle: { lines: [['Astrid', 'If you need something from me, you need to ask for it plainly.', 'neutral']] },
+    // ---- companion talk (after chapter 5) ----
+    crew: { lines: [['Astrid', (c) => c.comp.affinity('astrid') >= 60 ? 'Ask. I am already on your side of the boat.' : c.comp.affinity('astrid') >= 30 ? 'What do you need, Kael?' : 'Speak. I am listening, for now.', 'neutral']],
+      choices: [
+        { text: 'Tell me about the Gull.', next: 'aboutGull', if: (c) => !c.has('astrid_t1') },
+        { text: 'Why did you stay in Greyhaven so long?', next: 'aboutStay', if: (c) => !c.has('astrid_t2') },
+        { text: 'Wait here for me.', next: 'wait', if: (c) => !c.comp.state.astrid.wait },
+        { text: 'Come with me again.', next: 'follow', if: (c) => c.comp.state.astrid.wait },
+        { text: 'About the cove...', next: 'cove', if: (c) => c.has('cove_claimed') },
+        { text: 'Nothing. Walk on.' },
+      ] },
+    aboutGull: { lines: [['Astrid', 'A cog the size of a barn door and the temper of a goat. Four hundred leagues of coast in her planks. I know where every rock is, and which ones moved.', 'warm']], end: (c) => { c.set('astrid_t1'); c.comp.like('astrid', 3); } },
+    aboutStay: { lines: [['Astrid', 'Waiting for a reason. The harbour watch was one. A brother with a chart is another.', 'neutral'], [K, 'And now?', 'sly'], ['Astrid', 'Now the reason has two legs and talks too much.', 'warm']], end: (c) => { c.set('astrid_t2'); c.comp.like('astrid', 3); } },
+    wait: { lines: [['Astrid', 'I will hold here. Do not take all day.', 'neutral']], end: (c) => { c.comp.state.astrid.wait = true; } },
+    follow: { lines: [['Astrid', 'At last. My feet were making friends with the ground.', 'warm']], end: (c) => { c.comp.state.astrid.wait = false; } },
+    cove: { lines: [['Astrid', (c) => c.comp.affinity('astrid') >= 40 ? 'Daren drew it as a place to hide. You are building it as a place to stand. I prefer yours.' : 'It is a good harbour. Whether it is a good idea, I will tell you when I have seen the winter.', 'neutral']] },
+  } },
+  tam: { start: () => 'a', nodes: { a: { lines: [['Tam', "I can run all the way to the lighthouse without stopping! Well. I stopped once. There was a crab.", 'surprised']] } } },
+  // ---------- Phase 8: Harrowfield and the northern road ----------
+  garrick: { start: (c) => (c.has('found_barrow') && !c.has('told_garrick') ? 'barrow' : c.quest.active.has('merchants_deal') || c.quest.done.includes('merchants_deal') ? 'soldiers' : 'a'), nodes: {
+    a: { lines: [['Garrick', 'Come in out of the road dust. Stew, bread and cheese, and the only roof for a day in either direction.', 'warm']],
+      choices: [{ text: 'Buy fish stew (5 silver).', if: (c) => c.silver >= 5, next: 'stew', do: (c) => { c.pay(5); c.give('stew'); } }, { text: 'A bowl for the honest road, Garrick?', if: (c) => c.rep.respected && !c.has('garrick_gift'), next: 'gift', do: (c) => { c.set('garrick_gift'); c.give('stew'); } }, { text: 'I will take that stew. Free. You do not want trouble.', if: (c) => c.rep.dreaded && !c.rep.respected && !c.has('garrick_cowed'), next: 'cowed', do: (c) => { c.set('garrick_cowed'); c.give('stew'); c.repAdd({ fear: 1, honor: -3 }); } }, { text: 'What are you buying?', do: (c) => c.shop('garrick') }, { text: 'Any news from the road?', next: 'news' }, { text: 'Just passing through.' }] },
+    gift: { lines: [['Garrick', 'People talk, and they talk well of you. This one is mine to give. Do not tell the tax man I own a heart.', 'warm']] },
+    cowed: { lines: [['Garrick', 'Take it. Take it and go. I have a daughter upstairs, you know. Take it.', 'worried']] },
+    stew: { lines: [['Garrick', 'Eat it hot. A cold stew is a sin and I do not stock absolution.', 'warm']] },
+    news: { lines: [['Garrick', 'Salt goes by and fish never does. We have not tasted a herring since spring, and Greyhaven is two hours of road away. If you carry any north, I pay better than the harbour.', 'warm'], ['Garrick', 'Rumours, then. A ruined chapel west of here with candles lit by nobody. Outlaws in the old barrow beyond the bridge. Hob up at his lodge knows every stone for ten miles.', 'neutral']] },
+    soldiers: { lines: [['Garrick', 'Westmere men came through before the leaves turned, asking after a courier and a leather case. I said I only sell stew. They took the stew anyway.', 'stern']], choices: [{ text: 'What are you buying?', do: (c) => c.shop('garrick') }, { text: 'Any news from the road?', next: 'news' }, { text: 'Thanks.' }] },
+    barrow: { lines: [['Garrick', 'That coat of scale. Where did you... you went into the barrow? Gods. Those were the ones who burned the Fenwick barn two winters back. Here, a drink, and the road is a little safer for you.', 'warm']], end: (c) => { c.set('told_garrick'); c.earn(10); } },
+  } },
+  wenna: { start: (c) => (c.rep.shunned ? 'shun' : c.rep.refuses('wenna') ? 'afraid' : 'a'), nodes: {
+    a: { lines: [['Wenna', c => c.horse.owns('bramble') ? 'Wool, cheese, apples. And your bay is eating my verge. He looks happier than my husband ever did.' : 'Wool, cheese, apples. Fleece off my own flock, cheese from the cold cellar. The wool goes cheap here; I have heard it fetches double on the coast.', 'neutral']],
+      choices: [{ text: 'Let me see your stall.', do: (c) => c.shop('wenna') }, { text: 'Is that a horse in the paddock west of the green?', if: (c) => !c.horse.owns('bramble'), next: 'horse' }, { text: 'What is there to see around here?', next: 'see' }, { text: 'Another time.' }] },
+    see: { lines: [['Wenna', 'The mill. The lake, if you can stand the damp. Children dare each other to row out to the old skiff, and nobody ever has the courage. Do not tell my son I told you.', 'warm']] },
+    horse: { lines: [['Wenna', 'Bramble. Bay gelding, sound in wind and limb, bored out of his mind. My husband bought him for a trade that never came. I will let him go to a decent hand.', 'neutral']],
+      choices: [{ text: (c) => `Pay ${c.horse.price('bramble')} silver for Bramble.`, if: (c) => c.silver >= c.horse.price('bramble'), next: 'sold', do: (c) => c.horse.buy('bramble') }, { text: 'I cannot afford him yet.', next: 'poor' }, { text: 'Maybe later.' }] },
+    poor: { lines: [['Wenna', 'He will still be here. Horses are patient, it is the people who are not.', 'warm']] },
+    sold: { lines: [['Wenna', 'Saddle is his own. Whistle if he wanders. He comes to a good whistle, and to an apple.', 'warm']] },
+    shun: { lines: [['Wenna', 'I know who you are. The whole market does. I sell wool to people whose names I can say without a bad taste. Go on.', 'stern']] },
+    afraid: { lines: [['Wenna', 'Please. I have heard what you did on the road. Take what you want, only do not... I would rather close the stall today.', 'worried']] },
+  } },
+  hob: { start: (c) => (c.has('found_cairn') && c.has('found_barrow') && c.has('found_chapel') ? 'done' : 'a'), nodes: {
+    a: { lines: [['Old Hob', 'You walk loud for a coast boy. Good. Things that sneak get shot.', 'stern']],
+      choices: [{ text: 'What do you sell?', do: (c) => c.shop('hob') }, { text: 'Tell me what is worth finding out here.', next: 'hints' }, { text: 'Is there a horse to be had out here?', next: 'horses' }, { text: 'Just passing.' }] },
+    horses: { lines: [['Old Hob', 'A grey mare runs wild in the valley meadow, south of the village. She has bolted from every man who walked up straight. Crouch low, go slow, hold out an apple, and she may let you stand by her. Do not run. Never run.', 'neutral']] },
+    hints: { lines: [['Old Hob', 'Three things. The barrow west of the bridge: outlaws, and what they took from honest people. The old chapel past the orchard: a dead hamlet, and something under the altar. And the cairn on the tall hill west: from the top you can see the sea.', 'neutral'], ['Old Hob', 'I have a chest by the fire. Take what you need. Leave what you do not.', 'stern']] },
+    done: { lines: [['Old Hob', 'Barrow, chapel and the cairn. You have walked more of this country than my own son. Sit. There is nothing left out here that I have not shown you.', 'warm']], choices: [{ text: 'What do you sell?', do: (c) => c.shop('hob') }, { text: 'Thank you.' }] },
+  } },
+  ingrid: { start: (c) => (c.rep.shunned ? 'shun' : 'a'), nodes: {
+    a: { lines: [['Ingrid', c => c.has('sailed_skall') ? 'Back again. The amber does not wash itself up, you know. Well. It does. But I pick it up.' : 'A ship from Greyhaven! We see two a year, and one of them is always lost. Welcome to Skall Landing. Mind the gulls; they steal.', 'warm']],
+      choices: [{ text: 'What have you got?', do: (c) => { c.set('sailed_skall'); c.shop('ingrid'); } }, { text: 'What sells well on the mainland?', next: 'trade' }, { text: 'Who lives here?', next: 'who' }, { text: 'Just looking.' }] },
+    trade: { lines: [['Ingrid', 'Amber. They pay twice what I ask in Greyhaven; Ysolde at the loom pays the most. In return, I want salt, good cloth and anything old and carved. We have fish and stones, and the mainland has everything else.', 'neutral']] },
+    who: { lines: [['Ingrid', 'My husband, who is at sea, two cousins, who are also at sea, and a great many gulls. The Skalls fish, and some of us watch the water for sails. You are the first sail this month.', 'warm']] },
+    shun: { lines: [['Ingrid', 'Greyhaven sends its news ahead of its ships. I would rather not trade today.', 'stern']] },
+  } },
+  ysolde: { start: () => 'a', nodes: { a: { lines: [['Ysolde', 'My son went to the war two springs ago. They keep saying one more season. They said that last season.', 'worried']], choices: [{ text: 'Do you buy wool?', do: (c) => c.shop('ysolde') }, { text: 'I am sorry.' }] } } },
+};
+
+function stamp(c) {
+  c.give('pass'); c.set('ledger_read');
+}
+
+function handOver(c) {
+  c.take('rope', 1); c.take('nails', 1); c.take('sailcloth', 1); c.set('delivered');
+}
+Object.assign(DIALOGUES, CAMP_DIALOGUES);
+patchDialogues(DIALOGUES);
+patchDialogues2(DIALOGUES);

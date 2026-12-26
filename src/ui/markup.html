@@ -1,0 +1,59 @@
+<canvas id="game" aria-label="The Last Horizon game view"></canvas>
+<div id="rotate" hidden><div class="rot-icon"></div><b>Turn your phone sideways</b><span>The Last Horizon is played in landscape.</span></div>
+<div id="loading" style="--boot:url(__BOOT_IMG__)">
+  <div class="boot-bg"></div>
+  <div class="boot-art"></div>
+  <div class="boot-bottom">
+    <div class="boot-msg" id="boot-msg">Building Greyhaven…</div>
+    <div class="boot-bar"><i></i></div>
+    <div class="boot-tip" id="boot-tip"></div>
+  </div>
+</div>
+<div id="hud" hidden>
+  <div id="minimap-box"><canvas id="minimap" width="264" height="264" aria-label="Minimap"></canvas><div id="coins" title="Your silver"><i class="coin"></i><span id="coins-n">0</span><small>silver</small></div></div>
+  <div id="sail-hud" hidden></div>
+  <div id="objective"></div>
+  <div id="clock"></div>
+  <div id="toasts"></div>
+  <div id="banner"></div>
+  <div id="foes"></div>
+  <div id="crosshair" hidden></div>
+  <div id="fps" hidden></div>
+  <div id="marker" hidden><i></i><span id="marker-dist"></span></div>
+  <div id="prompt" hidden><kbd>E</kbd><span id="prompt-text"></span></div>
+  <div id="vitals"><div id="weapon"></div><div id="health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><div id="health-fill"></div></div><div id="stamina" title="Stamina"><div id="stamina-fill"></div></div><div id="silver"></div></div>
+  <div id="hint">J journal · I satchel · M map · Esc menu</div>
+</div>
+<div id="touch" hidden>
+  <div id="stick-zone" aria-label="Movement stick"><div id="stick"><div id="knob"></div></div></div>
+  <div id="t-top"><button data-touch="pause">Menu</button><button data-touch="journal">Journal</button><button data-touch="satchel">Bag</button><button data-touch="map">Map</button></div>
+  <div id="t-actions">
+    <button data-touch="lockOn" id="t-lock" class="fight">Lock</button><button data-touch="cycleWeapon" id="t-weapon" class="fight">Weapon</button><button data-touch="dodge" id="t-dodge">Dodge</button>
+    <button data-touch="block" id="t-block" class="fight">Block</button><button data-touch="heavy" id="t-heavy" class="fight">Heavy</button><button data-touch="crouchToggle" id="t-crouch">Crouch</button>
+    <button data-touch="sprint" id="t-sprint" aria-pressed="false">Sprint</button><button data-touch="attack" id="t-attack" class="fight">Attack</button><button data-touch="jump" id="t-jump">Jump</button><button data-touch="horse" id="t-horse" hidden>Horse</button>
+  </div>
+</div>
+<div id="dialogue" hidden><span id="speaker"></span><span id="speaker-role"></span><div id="line" aria-live="polite"></div><div id="choices"></div><div id="continue"><span class="desk-only">Click or press E / Space to continue</span><span class="touch-only">Tap to continue</span></div></div>
+<div id="title" class="screen" hidden>
+  <h1>THE LAST<br>HORIZON</h1>
+  <div class="sub">Veyr, 1037 · Milestone 6: Horses and Reputation</div>
+  <div class="menu">
+    <button data-act="continue" id="btn-continue" hidden>Continue</button>
+    <button data-act="new" id="btn-new">New Game</button>
+    <button data-act="load">Load Game</button>
+    <button data-act="settings">Settings</button>
+    <button data-act="controls">Controls</button>
+    <button data-act="credits">Credits</button>
+  </div>
+  <div class="foot">Early development build. Progress is saved in this browser only. Touch, keyboard and mouse, or a standard gamepad. Sound starts when you press a button.</div>
+</div>
+<div id="pause" class="screen" hidden><div class="card" style="width:min(340px,100%)"><h2>Paused</h2><div class="menu" style="width:100%">
+  <button data-act="resume">Resume</button><button data-act="save">Save Game</button><button data-act="load">Load Game</button><button data-act="wait" class="touch-only">Wait one hour</button><button data-act="shoulder" class="touch-only">Swap camera shoulder</button><button data-act="weather" class="touch-only">Change weather (preview)</button><button data-act="settings">Settings</button><button data-act="controls">Controls</button><button data-act="quit">Quit to title</button>
+</div></div></div>
+<div id="panel" class="screen" hidden><div class="card"><div class="row" id="tabs"></div><h2 id="panel-title"></h2><div id="panel-body"></div><div class="row" style="margin:16px 0 0"><button data-act="close">Close</button></div></div></div>
+<div id="hurt"></div>
+<div id="death" class="screen" hidden><div class="card" style="width:min(380px,100%)"><h2>Kael has fallen</h2><p id="death-note"></p><div class="menu" style="width:100%;margin-top:12px"><button data-act="retry">Continue from last save</button><button data-act="quit">Quit to title</button></div></div></div>
+<div id="fade"></div>
+<div id="bars"><i></i><i></i></div>
+<div id="card"><p id="card-text"></p></div>
+<button id="skip" hidden>Skip scene</button>
